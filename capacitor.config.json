@@ -15,6 +15,12 @@
       "launchShowDuration": 1200,
       "backgroundColor": "#060B16",
       "showSpinner": false
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
     }
   }
 }
