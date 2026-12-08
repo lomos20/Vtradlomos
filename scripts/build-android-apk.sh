@@ -11,7 +11,7 @@ fi
 npm run build
 
 if [ ! -d "android" ]; then
-  npm install @capacitor/core @capacitor/cli @capacitor/android
+  npm install @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
   npx cap add android
 fi
 
