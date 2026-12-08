@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import {
   auth,
   createUserWithEmailAndPassword,
@@ -8,6 +10,8 @@ import {
   reauthenticateWithCredential,
   sendEmailVerification,
   signInWithEmailAndPassword,
+  signInWithCredential,
+  GoogleAuthProvider,
   signInWithPopup,
   signOut,
   updatePassword,
@@ -143,7 +147,9 @@ class AuthSessionService {
   }
 
   public async signInWithGoogle(): Promise<AppSessionUser> {
-    const cred = await signInWithPopup(auth, googleProvider);
+    const cred = Capacitor.getPlatform() === 'android'
+      ? await this.signInWithGoogleNative()
+      : await signInWithPopup(auth, googleProvider);
     const token = await cred.user.getIdToken();
     await fetch('/api/security/auth-event', {
       method: 'POST',
@@ -159,6 +165,16 @@ class AuthSessionService {
     this.firebaseUser = cred.user;
     this.emit();
     return mapFirebaseUser(cred.user);
+  }
+
+  private async signInWithGoogleNative() {
+    const result = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
+    const idToken = result.credential?.idToken;
+    if (!idToken) {
+      throw new Error("Google Sign-In n'a pas retourné de jeton d'identité.");
+    }
+    const credential = GoogleAuthProvider.credential(idToken);
+    return signInWithCredential(auth, credential);
   }
 
   public async registerWithEmail(opts: {
