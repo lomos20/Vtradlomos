@@ -15,12 +15,6 @@ if [ ! -d "android" ]; then
   npx cap add android
 fi
 
-# The Firebase Authentication plugin requires the Google provider dependency
-# to be included in the generated Android project.
-if [ -f "android/variables.gradle" ] && ! grep -q "rgcfaIncludeGoogle" android/variables.gradle; then
-  printf '\next.rgcfaIncludeGoogle = true\n' >> android/variables.gradle
-fi
-
 npx cap sync android
 cd android
 ./gradlew assembleDebug
