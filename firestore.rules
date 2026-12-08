@@ -1,0 +1,234 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable validation primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validators synchronized with firebase-blueprint.json
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL',
+          'antiPhishingHint', 'pinEnabled', 'securityScore',
+          'currentWinStreak', 'bestWinStreak', 'totalWins', 'totalLosses',
+          'onboardingCompleted', 'lastSecurityUpdateAt', 'createdAt'
+        ])
+        && data.uid is string && data.uid == uid && data.uid.size() <= 128
+        && data.createdAt is number && data.createdAt > 0
+        && (!('email' in data) || (data.email is string && data.email.size() <= 256))
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 128))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && (!('antiPhishingHint' in data) || (data.antiPhishingHint is string && data.antiPhishingHint.size() <= 64))
+        && (!('pinEnabled' in data) || data.pinEnabled is bool)
+        && (!('securityScore' in data) || (data.securityScore is number && data.securityScore >= 0 && data.securityScore <= 100))
+        && (!('currentWinStreak' in data) || (data.currentWinStreak is number && data.currentWinStreak >= 0))
+        && (!('bestWinStreak' in data) || (data.bestWinStreak is number && data.bestWinStreak >= 0))
+        && (!('totalWins' in data) || (data.totalWins is number && data.totalWins >= 0))
+        && (!('totalLosses' in data) || (data.totalLosses is number && data.totalLosses >= 0))
+        && (!('onboardingCompleted' in data) || data.onboardingCompleted is bool)
+        && (!('lastSecurityUpdateAt' in data) || (data.lastSecurityUpdateAt is number && data.lastSecurityUpdateAt >= 0));
+    }
+
+    function isValidActivityTrace(data, uid, traceId) {
+      return data.keys().hasAll(['traceId', 'uid', 'category', 'action', 'details', 'severity', 'createdAt'])
+        && data.keys().hasOnly(['traceId', 'uid', 'category', 'action', 'details', 'symbol', 'severity', 'createdAt'])
+        && data.traceId is string && data.traceId == traceId && data.traceId.size() <= 128
+        && data.uid is string && data.uid == uid && data.uid == request.auth.uid && data.uid.size() <= 128
+        && data.category in ['AUTH_SECURITY', 'NAVIGATION', 'TRADING', 'SIGNAL', 'CHAT', 'ALARM', 'ONBOARDING', 'SYSTEM']
+        && data.action is string && data.action.size() > 0 && data.action.size() <= 128
+        && data.details is string && data.details.size() > 0 && data.details.size() <= 1024
+        && (!('symbol' in data) || (data.symbol is string && data.symbol.size() <= 32))
+        && data.severity in ['INFO', 'SUCCESS', 'WARNING', 'SECURITY']
+        && data.createdAt is number && data.createdAt > 0;
+    }
+
+    function isValidTraderSubscription(data, uid, targetUid) {
+      return data.keys().hasAll(['subscriberUid', 'targetUid', 'targetName', 'targetType', 'notifyAll', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['subscriberUid', 'targetUid', 'targetName', 'targetType', 'notifyAll', 'createdAt', 'updatedAt'])
+        && data.subscriberUid is string && data.subscriberUid == uid && data.subscriberUid == request.auth.uid && data.subscriberUid.size() <= 128
+        && data.targetUid is string && data.targetUid == targetUid && data.targetUid.size() <= 128
+        && data.targetName is string && data.targetName.size() > 0 && data.targetName.size() <= 128
+        && data.targetType in ['AI_BOT', 'HUMAN']
+        && data.notifyAll is bool
+        && data.createdAt is number && data.createdAt > 0
+        && data.updatedAt is number && data.updatedAt > 0;
+    }
+
+    function isValidSocialSignal(data) {
+      return data.keys().hasAll([
+          'traderUid', 'traderName', 'symbol', 'action',
+          'entryPrice', 'targetPrice', 'stopLoss', 'winRate',
+          'followersCount', 'createdAt', 'status'
+        ])
+        && data.keys().hasOnly([
+          'id', 'traderUid', 'traderName', 'symbol', 'action',
+          'entryPrice', 'targetPrice', 'stopLoss', 'winRate', 'winStreak',
+          'followersCount', 'createdAt', 'status'
+        ])
+        && data.traderUid is string && data.traderUid == request.auth.uid && data.traderUid.size() <= 128
+        && data.traderName is string && data.traderName.size() > 0 && data.traderName.size() <= 128
+        && data.symbol is string && data.symbol.size() > 0 && data.symbol.size() <= 32
+        && data.action in ['BUY', 'SELL']
+        && data.entryPrice is number && data.entryPrice >= 0
+        && data.targetPrice is number && data.targetPrice >= 0
+        && data.stopLoss is number && data.stopLoss >= 0
+        && data.winRate is number && data.winRate >= 0 && data.winRate <= 100
+        && (!('winStreak' in data) || (data.winStreak is number && data.winStreak >= 0))
+        && data.followersCount is number && data.followersCount >= 0
+        && data.createdAt is number && data.createdAt > 0
+        && data.status in ['ACTIVE', 'TARGET_HIT', 'STOP_HIT'];
+    }
+
+    function isValidSignalRating(data) {
+      return data.keys().hasAll(['signalId', 'userUid', 'rating'])
+        && data.keys().hasOnly(['id', 'signalId', 'userUid', 'rating', 'comment'])
+        && data.signalId is string && isValidId(data.signalId)
+        && data.userUid is string && data.userUid == request.auth.uid && data.userUid.size() <= 128
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && (!('comment' in data) || (data.comment is string && data.comment.size() <= 512));
+    }
+
+    function isValidPublicMessage(data) {
+      return data.keys().hasAll([
+          'senderUid', 'senderName', 'senderType', 'content',
+          'symbol', 'action', 'winRate', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'senderUid', 'senderName', 'senderType', 'avatar',
+          'content', 'symbol', 'assetCategory', 'pastReasoning', 'presentContext', 'futureOutlook',
+          'action', 'signalType', 'winRate', 'createdAt'
+        ])
+        && data.senderUid is string && data.senderUid == request.auth.uid && data.senderUid.size() <= 128
+        && data.senderName is string && data.senderName.size() > 0 && data.senderName.size() <= 128
+        && data.senderType in ['AI_BOT', 'HUMAN']
+        && (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 512))
+        && data.content is string && data.content.size() > 0 && data.content.size() <= 1024
+        && data.symbol is string && data.symbol.size() > 0 && data.symbol.size() <= 32
+        && (!('assetCategory' in data) || (data.assetCategory in ['SYNTHETIC', 'FOREX', 'COMMODITIES', 'CRYPTO', 'INDICES']))
+        && (!('pastReasoning' in data) || (data.pastReasoning is string && data.pastReasoning.size() <= 512))
+        && (!('presentContext' in data) || (data.presentContext is string && data.presentContext.size() <= 512))
+        && (!('futureOutlook' in data) || (data.futureOutlook is string && data.futureOutlook.size() <= 512))
+        && data.action in ['BUY', 'SELL', 'CHAT']
+        && (!('signalType' in data) || (data.signalType is string && data.signalType.size() <= 64))
+        && data.winRate is number && data.winRate >= 0 && data.winRate <= 100
+        && data.createdAt is number && data.createdAt > 0;
+    }
+
+    // Users collection: strict owner-only access to protect PII
+    match /users/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid && isValidId(uid);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(uid) && request.auth.uid == uid
+        && isValidUserProfile(incoming(), uid);
+      allow update: if isVerifiedUser() && isValidId(uid) && request.auth.uid == uid
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'photoURL',
+          'antiPhishingHint', 'pinEnabled', 'securityScore',
+          'currentWinStreak', 'bestWinStreak', 'totalWins', 'totalLosses',
+          'onboardingCompleted', 'lastSecurityUpdateAt'
+        ]);
+      allow delete: if false;
+
+      // Immutable real-time activity audit trail per verified user
+      match /activity_logs/{traceId} {
+        allow get: if isSignedIn() && request.auth.uid == uid && isValidId(uid) && isValidId(traceId);
+        allow list: if isSignedIn() && request.auth.uid == uid && existing().uid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(uid)
+          && isValidId(traceId)
+          && request.auth.uid == uid
+          && isValidActivityTrace(incoming(), uid, traceId)
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // User subscriptions to AI bots & real traders
+      match /subscriptions/{targetUid} {
+        allow get: if isSignedIn() && request.auth.uid == uid && isValidId(uid) && isValidId(targetUid);
+        allow list: if isSignedIn() && request.auth.uid == uid && existing().subscriberUid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(uid)
+          && isValidId(targetUid)
+          && request.auth.uid == uid
+          && isValidTraderSubscription(incoming(), uid, targetUid);
+        allow update: if isVerifiedUser()
+          && isValidId(uid)
+          && isValidId(targetUid)
+          && request.auth.uid == uid
+          && isValidTraderSubscription(incoming(), uid, targetUid)
+          && incoming().subscriberUid == existing().subscriberUid
+          && incoming().targetUid == existing().targetUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['notifyAll', 'targetName', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(uid) && isValidId(targetUid) && request.auth.uid == uid;
+      }
+    }
+
+    // Community signals collection
+    match /signals/{signalId} {
+      allow get: if isSignedIn() && isValidId(signalId);
+      allow list: if isSignedIn() && existing().createdAt > 0;
+      allow create: if isVerifiedUser() && isValidId(signalId) && isValidSocialSignal(incoming());
+      allow update: if isVerifiedUser() && isValidId(signalId)
+        && existing().traderUid == request.auth.uid
+        && existing().status == 'ACTIVE'
+        && isValidSocialSignal(incoming())
+        && incoming().traderUid == existing().traderUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'targetPrice', 'stopLoss']);
+      allow delete: if isVerifiedUser() && isValidId(signalId) && existing().traderUid == request.auth.uid;
+    }
+
+    // Signal ratings collection
+    match /ratings/{ratingId} {
+      allow get: if isSignedIn() && isValidId(ratingId);
+      allow list: if isSignedIn() && existing().rating >= 1 && existing().rating <= 5;
+      allow create: if isVerifiedUser() && isValidId(ratingId)
+        && isValidSignalRating(incoming())
+        && exists(/databases/$(database)/documents/signals/$(incoming().signalId));
+      allow update: if isVerifiedUser() && isValidId(ratingId)
+        && existing().userUid == request.auth.uid
+        && isValidSignalRating(incoming())
+        && incoming().userUid == existing().userUid
+        && incoming().signalId == existing().signalId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment']);
+      allow delete: if isVerifiedUser() && isValidId(ratingId) && existing().userUid == request.auth.uid;
+    }
+
+    // Public live chat messages & signals
+    match /public_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId);
+      allow list: if isSignedIn() && existing().createdAt > 0;
+      allow create: if isVerifiedUser() && isValidId(messageId) && isValidPublicMessage(incoming());
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(messageId) && existing().senderUid == request.auth.uid;
+    }
+  }
+}

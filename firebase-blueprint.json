@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with security status, onboarding flag, and consecutive win streak stats stored by UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 128 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "antiPhishingHint": { "type": "string", "maxLength": 64 },
+        "pinEnabled": { "type": "boolean" },
+        "securityScore": { "type": "number" },
+        "currentWinStreak": { "type": "number" },
+        "bestWinStreak": { "type": "number" },
+        "totalWins": { "type": "number" },
+        "totalLosses": { "type": "number" },
+        "onboardingCompleted": { "type": "boolean" },
+        "lastSecurityUpdateAt": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "ActivityTrace": {
+      "title": "ActivityTrace",
+      "description": "Immutable real-time audit trail entry recording user movements, trades, signals, and security events.",
+      "type": "object",
+      "properties": {
+        "traceId": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "category": {
+          "type": "string",
+          "enum": ["AUTH_SECURITY", "NAVIGATION", "TRADING", "SIGNAL", "CHAT", "ALARM", "ONBOARDING", "SYSTEM"],
+          "maxLength": 32
+        },
+        "action": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 1024 },
+        "symbol": { "type": "string", "maxLength": 32 },
+        "severity": { "type": "string", "enum": ["INFO", "SUCCESS", "WARNING", "SECURITY"], "maxLength": 16 },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["traceId", "uid", "category", "action", "details", "severity", "createdAt"]
+    },
+    "SocialSignal": {
+      "title": "SocialSignal",
+      "description": "Community trading signal published by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "traderUid": { "type": "string", "maxLength": 128 },
+        "traderName": { "type": "string", "maxLength": 128 },
+        "symbol": { "type": "string", "maxLength": 32 },
+        "action": { "type": "string", "enum": ["BUY", "SELL"], "maxLength": 16 },
+        "entryPrice": { "type": "number" },
+        "targetPrice": { "type": "number" },
+        "stopLoss": { "type": "number" },
+        "winRate": { "type": "number" },
+        "winStreak": { "type": "number" },
+        "followersCount": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "status": { "type": "string", "enum": ["ACTIVE", "TARGET_HIT", "STOP_HIT"], "maxLength": 32 }
+      },
+      "required": [
+        "traderUid",
+        "traderName",
+        "symbol",
+        "action",
+        "entryPrice",
+        "targetPrice",
+        "stopLoss",
+        "winRate",
+        "followersCount",
+        "createdAt",
+        "status"
+      ]
+    },
+    "SignalRating": {
+      "title": "SignalRating",
+      "description": "User rating and comment on a community signal.",
+      "type": "object",
+      "properties": {
+        "signalId": { "type": "string", "maxLength": 64 },
+        "userUid": { "type": "string", "maxLength": 128 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 512 }
+      },
+      "required": ["signalId", "userUid", "rating"]
+    },
+    "PublicMessage": {
+      "title": "PublicMessage",
+      "description": "Message or signal posted in the public live chat room covering all asset categories with balanced Past/Present/Future reasoning.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 128 },
+        "senderType": { "type": "string", "enum": ["AI_BOT", "HUMAN"], "maxLength": 32 },
+        "avatar": { "type": "string", "maxLength": 512 },
+        "content": { "type": "string", "maxLength": 1024 },
+        "symbol": { "type": "string", "maxLength": 32 },
+        "assetCategory": { "type": "string", "enum": ["SYNTHETIC", "FOREX", "COMMODITIES", "CRYPTO", "INDICES"], "maxLength": 32 },
+        "pastReasoning": { "type": "string", "maxLength": 512 },
+        "presentContext": { "type": "string", "maxLength": 512 },
+        "futureOutlook": { "type": "string", "maxLength": 512 },
+        "action": { "type": "string", "enum": ["BUY", "SELL", "CHAT"], "maxLength": 16 },
+        "signalType": { "type": "string", "maxLength": 64 },
+        "winRate": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": [
+        "senderUid",
+        "senderName",
+        "senderType",
+        "content",
+        "symbol",
+        "action",
+        "winRate",
+        "createdAt"
+      ]
+    },
+    "TraderSubscription": {
+      "title": "TraderSubscription",
+      "description": "User subscription to a real trader or AI bot with dedicated notification preference.",
+      "type": "object",
+      "properties": {
+        "subscriberUid": { "type": "string", "maxLength": 128 },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "targetName": { "type": "string", "maxLength": 128 },
+        "targetType": { "type": "string", "enum": ["AI_BOT", "HUMAN"], "maxLength": 16 },
+        "notifyAll": { "type": "boolean" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["subscriberUid", "targetUid", "targetName", "targetType", "notifyAll", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "paths": {
+      "/users/{uid}": {
+        "schema": { "$ref": "#/entities/UserProfile" },
+        "description": "Private user profile documents keyed by Firebase Auth UID."
+      },
+      "/users/{uid}/activity_logs/{traceId}": {
+        "schema": { "$ref": "#/entities/ActivityTrace" },
+        "description": "Immutable real-time audit log subcollection recording every user movement and security action."
+      },
+      "/users/{uid}/subscriptions/{targetUid}": {
+        "schema": { "$ref": "#/entities/TraderSubscription" },
+        "description": "Subscriptions to traders and AI bots with dedicated alert settings."
+      },
+      "/signals/{signalId}": {
+        "schema": { "$ref": "#/entities/SocialSignal" },
+        "description": "Community trading signals shared by verified users."
+      },
+      "/ratings/{ratingId}": {
+        "schema": { "$ref": "#/entities/SignalRating" },
+        "description": "User ratings for community signals."
+      },
+      "/public_messages/{messageId}": {
+        "schema": { "$ref": "#/entities/PublicMessage" },
+        "description": "Public live chat messages and signals posted by authenticated users."
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#060B16"/>
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="#0D1829" stroke="#1E3A5F" stroke-width="4"/>
+  <!-- Candlestick bars inside safe zone -->
+  <line x1="156" y1="154" x2="156" y2="358" stroke="#14B8A6" stroke-width="10" stroke-linecap="round"/>
+  <rect x="134" y="206" width="44" height="104" rx="8" fill="#10B981"/>
+  <line x1="256" y1="126" x2="256" y2="338" stroke="#F43F5E" stroke-width="10" stroke-linecap="round"/>
+  <rect x="234" y="176" width="44" height="92" rx="8" fill="#F43F5E"/>
+  <line x1="356" y1="112" x2="356" y2="322" stroke="#14B8A6" stroke-width="10" stroke-linecap="round"/>
+  <rect x="334" y="142" width="44" height="128" rx="8" fill="#14B8A6"/>
+  <!-- Signal arc -->
+  <path d="M116 376 C 188 344, 304 352, 396 294" stroke="#38BDF8" stroke-width="10" stroke-linecap="round" fill="none"/>
+</svg>

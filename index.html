@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>LomsTrade AI — Intelligence & Analyse Quantitative des Marchés</title>
+    <meta
+      name="description"
+      content="Plateforme d'intelligence et d'analyse quantitative des marchés : graphiques temps réel, indicateurs multi-unités, scénarios probabilistes et veille macroéconomique. Analyse uniquement."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="googlebot" content="index, follow" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LomsTrade AI" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="LomsTrade AI — Intelligence & Analyse Quantitative des Marchés" />
+    <meta
+      property="og:description"
+      content="Plateforme d'intelligence et d'analyse quantitative des marchés : graphiques temps réel, indicateurs multi-unités, scénarios probabilistes et veille macroéconomique. Analyse uniquement."
+    />
+    <meta property="og:image" content="/pwa-512x512.png" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="LomsTrade AI — Intelligence & Analyse Quantitative des Marchés" />
+    <meta
+      name="twitter:description"
+      content="Plateforme d'intelligence et d'analyse quantitative des marchés : graphiques temps réel, indicateurs multi-unités, scénarios probabilistes et veille macroéconomique. Analyse uniquement."
+    />
+    <meta name="twitter:image" content="/pwa-512x512.png" />
+
+    <!-- PWA & Mobile App -->
+    <meta name="theme-color" content="#060B16" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="LomsTrade AI" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Canonical & OpenGraph URL resolution for SPA -->
+    <script>
+      (function () {
+        var canonicalUrl = window.location.origin + window.location.pathname;
+        var link = document.createElement('link');
+        link.setAttribute('rel', 'canonical');
+        link.setAttribute('href', canonicalUrl);
+        document.head.appendChild(link);
+        var ogUrl = document.createElement('meta');
+        ogUrl.setAttribute('property', 'og:url');
+        ogUrl.setAttribute('content', canonicalUrl);
+        document.head.appendChild(ogUrl);
+      })();
+    </script>
+
+    <!-- Schema.org Structured Data (Google Rich Snippets) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "LomsTrade AI",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "All",
+        "inLanguage": "fr",
+        "description": "Plateforme d'analyse de marchés en direct (BTCUSD, XAUUSD, EURUSD) avec graphiques temps réel, scénarios quantitatifs multi-unités, alarmes de prix et interprétation IA. Analyse uniquement, sans exécution d'ordre.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#070A10] text-slate-100 antialiased selection:bg-teal-500/30 selection:text-teal-200">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
