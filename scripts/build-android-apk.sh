@@ -16,6 +16,20 @@ if [ ! -d "android" ]; then
 fi
 
 npx cap sync android
+
+# Capacitor 7's Android Browser Helper pins androidx.browser 1.4.0,
+# while the native Google Social Login plugin requires 1.9.0.
+# Force one consistent AndroidX Browser version across compile/runtime
+# classpaths to avoid Gradle's strict-version conflict.
+cat >> android/build.gradle <<'GRADLE'
+
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.force 'androidx.browser:browser:1.9.0'
+    }
+}
+GRADLE
+
 cd android
 ./gradlew assembleDebug
 
