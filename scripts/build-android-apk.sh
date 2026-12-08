@@ -8,6 +8,10 @@ if ! command -v java >/dev/null 2>&1; then
   exit 1
 fi
 
+# Run tests first to ensure validation
+echo "Running test suite..."
+npm test -- --run
+
 npm run build
 
 if [ ! -d "android" ]; then
@@ -16,6 +20,27 @@ if [ ! -d "android" ]; then
 fi
 
 npx cap sync android
+
+# Patch gradle to force androidx.browser:browser to stable version 1.8.0 (fixing 1.9.0 resolution error)
+if [ -f "android/build.gradle" ]; then
+  echo "Applying Gradle resolution strategy for androidx.browser..."
+  if ! grep -q "androidx.browser" android/build.gradle; then
+    cat << 'EOF' >> android/build.gradle
+
+allprojects {
+    configurations.all {
+        resolutionStrategy.eachDependency { details ->
+            if (details.requested.group == 'androidx.browser' && details.requested.name == 'browser') {
+                details.useVersion '1.8.0'
+                details.because 'Avoid unreleased 1.9.0 resolution failure'
+            }
+        }
+    }
+}
+EOF
+  fi
+fi
+
 cd android
 ./gradlew assembleDebug
 
