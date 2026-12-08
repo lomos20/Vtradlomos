@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - android/apk-analysis-only
+      - feature/google-auth-deriv-wallet-android
   workflow_dispatch:
 
 permissions:
