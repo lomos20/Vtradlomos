@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
-import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
+import { SocialLogin } from '@capgo/capacitor-social-login';
+import firebaseConfig from '../../firebase-applet-config.json';
 import {
   auth,
   createUserWithEmailAndPassword,
@@ -168,8 +169,11 @@ class AuthSessionService {
   }
 
   private async signInWithGoogleNative() {
-    const result = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
-    const idToken = result.credential?.idToken;
+    await SocialLogin.initialize({
+      google: { webClientId: firebaseConfig.oAuthClientId },
+    });
+    const result = await SocialLogin.login({ provider: 'google' });
+    const idToken = result.result?.idToken;
     if (!idToken) {
       throw new Error("Google Sign-In n'a pas retourné de jeton d'identité.");
     }
