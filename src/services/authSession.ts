@@ -4,10 +4,12 @@ import {
   EmailAuthProvider,
   ensureVerifiedUserProfile,
   googleProvider,
+  GoogleAuthProvider,
   onAuthStateChanged,
   reauthenticateWithCredential,
   sendEmailVerification,
   signInWithEmailAndPassword,
+  signInWithCredential,
   signInWithPopup,
   signOut,
   updatePassword,
@@ -143,8 +145,50 @@ class AuthSessionService {
   }
 
   public async signInWithGoogle(): Promise<AppSessionUser> {
-    const cred = await signInWithPopup(auth, googleProvider);
-    const token = await cred.user.getIdToken();
+    const isNativeAndroid =
+      typeof window !== 'undefined' &&
+      Boolean((window as any).Capacitor?.isNativePlatform?.()) &&
+      (window as any).Capacitor?.getPlatform?.() === 'android';
+
+    let user: User;
+
+    if (isNativeAndroid) {
+      try {
+        const CapacitorGoogleAuth = (window as any).Capacitor?.Plugins?.GoogleAuth;
+        if (CapacitorGoogleAuth && typeof CapacitorGoogleAuth.signIn === 'function') {
+          const googleUser = await CapacitorGoogleAuth.signIn();
+          const idToken = googleUser?.authentication?.idToken || googleUser?.idToken;
+          if (idToken) {
+            const credential = GoogleAuthProvider.credential(idToken);
+            const cred = await signInWithCredential(auth, credential);
+            user = cred.user;
+          } else {
+            throw new Error("Jeton ID Google natif introuvable.");
+          }
+        } else {
+          throw new Error("Plugin Capacitor Google Auth non initialisé. Veuillez configurer le plugin natif et google-services.json.");
+        }
+      } catch (nativeErr: unknown) {
+        const msg = (nativeErr as Error)?.message || '';
+        if (
+          msg.includes('cancelled') ||
+          msg.includes('popup_closed_by_user') ||
+          msg.includes('12501') ||
+          msg.includes('sign_in_cancelled')
+        ) {
+          throw new Error("Connexion Google annulée.");
+        }
+        throw new Error(
+          msg ||
+            "Erreur lors de l'authentification Google native Android. Vérifiez les empreintes SHA-1 / SHA-256 dans la console Firebase."
+        );
+      }
+    } else {
+      const cred = await signInWithPopup(auth, googleProvider);
+      user = cred.user;
+    }
+
+    const token = await user.getIdToken();
     await fetch('/api/security/auth-event', {
       method: 'POST',
       credentials: 'include',
@@ -153,12 +197,12 @@ class AuthSessionService {
         Authorization: `Bearer ${token}`,
         'X-Requested-With': 'XMLHttpRequest',
       },
-      body: JSON.stringify({actorName: cred.user.displayName || cred.user.email}),
+      body: JSON.stringify({actorName: user.displayName || user.email}),
     }).catch(() => undefined);
-    await ensureVerifiedUserProfile(cred.user).catch(() => false);
-    this.firebaseUser = cred.user;
+    await ensureVerifiedUserProfile(user).catch(() => false);
+    this.firebaseUser = user;
     this.emit();
-    return mapFirebaseUser(cred.user);
+    return mapFirebaseUser(user);
   }
 
   public async registerWithEmail(opts: {

@@ -12,6 +12,7 @@ import {
   updatePassword,
   updateProfile,
   reauthenticateWithCredential,
+  signInWithCredential,
   EmailAuthProvider,
   User,
 } from 'firebase/auth';
@@ -217,6 +218,8 @@ if (typeof window !== 'undefined' && navigator.onLine !== false) {
 
 export {
   signInWithPopup,
+  signInWithCredential,
+  GoogleAuthProvider,
   signOut,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
