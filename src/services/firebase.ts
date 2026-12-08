@@ -217,6 +217,7 @@ if (typeof window !== 'undefined' && navigator.onLine !== false) {
 }
 
 export {
+  GoogleAuthProvider,
   signInWithPopup,
   signInWithCredential,
   signOut,
