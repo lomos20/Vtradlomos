@@ -37,6 +37,9 @@ jobs:
       - name: Install project dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Run automated tests
+        run: npm test
+
       - name: Build Android APK
         run: |
           chmod +x scripts/build-android-apk.sh
@@ -46,6 +49,34 @@ jobs:
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk
           ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Sign APK with the existing distribution key (when configured)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/lomstrade-upload.jks"
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER="$(find "$SDK_DIR/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          INPUT="android/app/build/outputs/apk/debug/app-debug.apk"
+          OUTPUT="android/app/build/outputs/apk/debug/app-update-signed.apk"
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/lomstrade-upload.jks" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "$OUTPUT" "$INPUT"
+          "$APKSIGNER" verify --verbose "$OUTPUT"
+          echo "Signed update APK created: $OUTPUT"
+
+      - name: Upload signed update APK
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: LomsTrade-AI-signed-update-APK
+          path: android/app/build/outputs/apk/debug/app-update-signed.apk
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
