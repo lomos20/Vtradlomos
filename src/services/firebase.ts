@@ -3,6 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithCredential,
   signOut,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
@@ -216,7 +217,9 @@ if (typeof window !== 'undefined' && navigator.onLine !== false) {
 }
 
 export {
+  GoogleAuthProvider,
   signInWithPopup,
+  signInWithCredential,
   signOut,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
